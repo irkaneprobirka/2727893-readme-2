@@ -69,3 +69,12 @@ model Like {
 
   @@id([postId, userId])
 }
+
+model OutboxEvent {
+  id        Int      @id @default(autoincrement())
+  payload   Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  sentAt    DateTime? @db.Timestamptz(3)
+
+  @@index([sentAt, id])
+}

@@ -2,6 +2,7 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 
 @Schema({ collection: 'users', versionKey: false })
 export class UserRecord {
+  @Prop({ default: true, select: false }) registrationPending!: boolean;
   @Prop({ type: String, required: true }) _id!: string;
   @Prop({ required: true, unique: true, lowercase: true, trim: true })
   email!: string;

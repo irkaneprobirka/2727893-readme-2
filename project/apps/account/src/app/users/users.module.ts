@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { MessagingModule } from '@readme/shared-messaging';
+import { RegistrationRelay } from './registration-relay';
 import { MongooseModule } from '@nestjs/mongoose';
 import { UserRecord, UserSchema } from './user.schema';
 import { MongoUsersRepository } from './mongo-users.repository';
@@ -15,6 +17,7 @@ import { UsersRepository } from './users.repository';
 
 @Module({
   imports: [
+    MessagingModule,
     AccessAuthModule,
     MongooseModule.forFeature([
       { name: UserRecord.name, schema: UserSchema },
@@ -24,6 +27,7 @@ import { UsersRepository } from './users.repository';
   controllers: [UsersController],
   providers: [
     UsersService,
+    RegistrationRelay,
     { provide: UsersRepository, useClass: MongoUsersRepository },
     FileMetadataClient,
     {

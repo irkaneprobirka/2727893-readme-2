@@ -1,0 +1,6 @@
+@base = http://localhost:3004/api
+@accessToken = replace-with-access-token
+
+### Dispatch new publications to all registered recipients
+POST {{base}}/notifications/digest
+Authorization: Bearer {{accessToken}}

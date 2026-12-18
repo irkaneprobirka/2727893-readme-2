@@ -86,26 +86,34 @@ export class PrismaPostsRepository extends PostsRepository {
       (record) => this.toEntity(record),
     );
   }
+  private snapshot(post: Post): Prisma.InputJsonObject {
+    const base = (
+      process.env.PUBLIC_API_URL ?? 'http://localhost:3003/api'
+    ).replace(/\/$/u, '');
+    return {
+      id: post.id,
+      title: (post.title ?? post.quote ?? post.url ?? 'Фото').slice(0, 300),
+      status: post.status,
+      url: `${base}/posts/${post.id}`,
+    };
+  }
   async save(post: Post): Promise<Post> {
-    try {
-      return this.toEntity(
-        await this.prisma.post.upsert({
-          where: { id: post.id },
-          create: this.data(post),
-          update: this.data(post),
-          include: counts,
-        }),
-      );
-    } catch (error) {
-      return this.translate(error);
-    }
+    return (await this.findById(post.id))
+      ? this.update(post)
+      : this.create(post);
   }
   async create(post: Post): Promise<Post> {
     try {
       return this.toEntity(
-        await this.prisma.post.create({
-          data: this.data(post),
-          include: counts,
+        await this.prisma.$transaction(async (tx) => {
+          const record = await tx.post.create({
+            data: this.data(post),
+            include: counts,
+          });
+          await tx.outboxEvent.create({
+            data: { payload: this.snapshot(post) },
+          });
+          return record;
         }),
       );
     } catch (error) {
@@ -115,10 +123,16 @@ export class PrismaPostsRepository extends PostsRepository {
   async update(post: Post): Promise<Post> {
     try {
       return this.toEntity(
-        await this.prisma.post.update({
-          where: { id: post.id },
-          data: this.data(post),
-          include: counts,
+        await this.prisma.$transaction(async (tx) => {
+          const record = await tx.post.update({
+            where: { id: post.id },
+            data: this.data(post),
+            include: counts,
+          });
+          await tx.outboxEvent.create({
+            data: { payload: this.snapshot(post) },
+          });
+          return record;
         }),
       );
     } catch (error) {
@@ -126,7 +140,21 @@ export class PrismaPostsRepository extends PostsRepository {
     }
   }
   async delete(id: string): Promise<boolean> {
-    return (await this.prisma.post.deleteMany({ where: { id } })).count > 0;
+    return this.prisma.$transaction(async (tx) => {
+      const deleted = await tx.post.deleteMany({ where: { id } });
+      if (deleted.count)
+        await tx.outboxEvent.create({
+          data: {
+            payload: {
+              id,
+              title: '',
+              status: 'deleted',
+              url: `${process.env.PUBLIC_API_URL ?? 'http://localhost:3003/api'}/posts/${id}`,
+            },
+          },
+        });
+      return deleted.count > 0;
+    });
   }
 
   async list(

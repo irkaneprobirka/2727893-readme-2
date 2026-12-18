@@ -1,7 +1,7 @@
 on:
   push:
     branches:
-      - master
+      - '**'
   pull_request:
     branches:
       - '*'
@@ -11,6 +11,19 @@ jobs:
   check:
     name: Check
     runs-on: ubuntu-latest
+    services:
+      rabbitmq:
+        image: rabbitmq:4-management
+        env:
+          RABBITMQ_DEFAULT_USER: ci
+          RABBITMQ_DEFAULT_PASS: ci-fixture-only
+        ports:
+          - 5672:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 10s --health-timeout 10s --health-retries 10
+    env:
+      RABBITMQ_TEST_URL: amqp://ci:ci-fixture-only@127.0.0.1:5672
     defaults:
       run:
         working-directory: project
@@ -25,3 +38,4 @@ jobs:
     - run: npm run lint
     - run: npm test
     - run: npm run build
+    - run: npm run test:rest

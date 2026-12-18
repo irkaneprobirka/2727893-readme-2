@@ -26,6 +26,9 @@
       ],
       "@readme/shared-auth": [
         "./libs/shared-auth/src/index.ts"
+      ],
+      "@readme/shared-messaging": [
+        "./libs/shared-messaging/src/index.ts"
       ]
     }
   },

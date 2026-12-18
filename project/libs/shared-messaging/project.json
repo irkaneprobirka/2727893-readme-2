@@ -1,0 +1,6 @@
+{
+  "name": "shared-messaging",
+  "sourceRoot": "libs/shared-messaging/src",
+  "projectType": "library",
+  "tags": ["scope:shared", "type:util"]
+}
