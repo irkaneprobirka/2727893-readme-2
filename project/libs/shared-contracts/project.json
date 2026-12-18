@@ -1,0 +1,6 @@
+{
+  "name": "shared-contracts",
+  "sourceRoot": "libs/shared-contracts/src",
+  "projectType": "library",
+  "tags": ["scope:shared", "type:types"]
+}

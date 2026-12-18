@@ -30,12 +30,15 @@ async function api(port, route, method = 'GET', body, token) {
   const headers = {};
   if (body !== undefined) headers['content-type'] = 'application/json';
   if (token) headers.authorization = `Bearer ${token}`;
-  const response = await fetch(`http://127.0.0.1:${port}/api${route}`, {
-    method,
-    headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
-    signal: AbortSignal.timeout(8000),
-  });
+  const response = await fetch(
+    `http://127.0.0.1:${port === 3180 || port === 3181 ? 3183 : port}/api${route}`,
+    {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(8000),
+    },
+  );
   const result = {
     status: response.status,
     body: response.status === 204 ? undefined : await response.json(),
@@ -53,7 +56,7 @@ function status(result, expected, label) {
 async function upload(buffer, mime = 'image/png', kind = 'avatar', token) {
   const form = new FormData();
   form.append('file', new Blob([buffer], { type: mime }), 'test.png');
-  const response = await fetch(`http://127.0.0.1:3182/api/files?kind=${kind}`, {
+  const response = await fetch(`http://127.0.0.1:3183/api/files?kind=${kind}`, {
     method: 'POST',
     headers: token ? { authorization: `Bearer ${token}` } : undefined,
     body: form,
@@ -83,6 +86,8 @@ async function start(name, port) {
       JWT_REFRESH_SECRET: refreshSecret,
       FILE_STORAGE_URL: 'http://127.0.0.1:3182',
       ACCOUNT_URL: 'http://127.0.0.1:3180',
+      BLOG_URL: 'http://127.0.0.1:3181',
+      PUBLIC_API_URL: 'http://127.0.0.1:3183/api',
       UPLOAD_DIR: path.join(directory, 'files'),
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -160,6 +165,7 @@ async function main() {
     await start('file-storage', 3182);
     await start('account', 3180);
     await start('blog', 3181);
+    await start('api-gateway', 3183);
 
     const avatar = status(await upload(png), 201, 'anonymous avatar upload');
     status(await upload(Buffer.from('not an image')), 400, 'fake image');
@@ -285,6 +291,8 @@ async function main() {
       'link',
     );
     assert.equal(link.authorId, alice.id);
+    assert.equal(link.author.name, alice.name);
+    assert.equal(link.author.email, alice.email);
     assert.deepEqual(link.tags, ['node', 'typescript']);
     assert.equal(link.createdAt, link.publishedAt);
     const videoData = {
@@ -770,8 +778,18 @@ async function main() {
     );
     assert.equal(await prisma.comment.count({ where: { postId: link.id } }), 0);
     assert.equal(await prisma.like.count({ where: { postId: link.id } }), 0);
+    const profile = status(
+      await api(3180, `/users/${alice.id}`),
+      200,
+      'aggregated profile',
+    );
+    assert.equal(typeof profile.postsCount, 'number');
+    assert.ok(profile.avatarUrl.includes('/api/files/'));
+    const image = await fetch(profile.avatarUrl);
+    assert.equal(image.status, 200);
+    assert.deepEqual(Buffer.from(await image.arrayBuffer()), png);
     console.log(
-      'PASS: user/post/file persistence after restart and cascade deletion',
+      'PASS: API Gateway aggregation, media, profile counters and persistence',
     );
   } finally {
     for (const name of children.keys()) await stop(name);

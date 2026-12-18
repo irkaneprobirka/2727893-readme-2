@@ -29,6 +29,9 @@
       ],
       "@readme/shared-messaging": [
         "./libs/shared-messaging/src/index.ts"
+      ],
+      "@readme/shared-contracts": [
+        "./libs/shared-contracts/src/index.ts"
       ]
     }
   },

@@ -19,7 +19,9 @@
     "test:postgres": "node tools/test-postgres.cjs",
     "setup:auth": "node tools/setup-auth-env.cjs",
     "setup:notifications": "node tools/setup-notifications-env.cjs",
-    "start:notifications": "node tools/nx.cjs run notifications:serve"
+    "start:notifications": "node tools/nx.cjs run notifications:serve",
+    "start:gateway": "node tools/nx.cjs run api-gateway:serve",
+    "setup:gateway": "node tools/setup-gateway-env.cjs"
   },
   "private": true,
   "dependencies": {

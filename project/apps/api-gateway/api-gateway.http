@@ -1,0 +1,62 @@
+@base = http://localhost:3003/api
+@postId = replace-with-post-id
+@accessToken = replace-with-access-token
+
+### Create
+POST {{base}}/posts
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "type": "link", "url": "https://example.com", "tags": ["Node", "node"] }
+
+### List
+GET {{base}}/posts
+
+### Details
+GET {{base}}/posts/{{postId}}
+
+### Edit
+PATCH {{base}}/posts/{{postId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "description": "Updated link" }
+
+### Delete
+DELETE {{base}}/posts/{{postId}}
+Authorization: Bearer {{accessToken}}
+
+### Filter, sort and paginate
+GET {{base}}/posts?tag=node&type=link&sort=likes&page=1&limit=10
+
+### Search
+GET {{base}}/posts/search?query=TypeScript
+
+### Own drafts
+GET {{base}}/posts/drafts
+Authorization: Bearer {{accessToken}}
+
+### Feed
+GET {{base}}/posts/feed
+Authorization: Bearer {{accessToken}}
+
+### Like
+PUT {{base}}/posts/{{postId}}/likes
+Authorization: Bearer {{accessToken}}
+
+### Comment
+POST {{base}}/posts/{{postId}}/comments
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "text": "A useful publication for readers." }
+
+### Comments
+GET {{base}}/posts/{{postId}}/comments?page=1&limit=50
+
+### Repost someone else's publication
+POST {{base}}/posts/{{postId}}/reposts
+Authorization: Bearer {{accessToken}}
+
+### Profile with publication and subscriber counts
+GET {{base}}/users/{{userId}}
